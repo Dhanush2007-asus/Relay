@@ -130,8 +130,10 @@ def create_app(num_journeys: int = 140, seed: int = 42) -> Flask:
     return app
 
 
+app = create_app()
+
+
 if __name__ == "__main__":
-    application = create_app()
     port = int(os.environ.get("PORT", 5050))
     print(f"Relay running at http://127.0.0.1:{port}")
-    application.run(host="127.0.0.1", port=port, debug=False)
+    app.run(host="127.0.0.1", port=port, debug=False)
