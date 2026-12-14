@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relay — Customer Journey Friction Detection & Recovery Assistant</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Relay</div>
+          <div class="brand-sub">Friction &amp; Recovery Ops</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="overview">
+          <span class="nav-icon">◈</span>
+          <span>Executive Intelligence</span>
+        </button>
+        <button class="nav-item" data-view="inspector">
+          <span class="nav-icon">◉</span>
+          <span>Risk Queue &amp; Explorer</span>
+          <span class="nav-badge" id="navRiskCount">0</span>
+        </button>
+        <button class="nav-item" data-view="workflows">
+          <span class="nav-icon">⚡</span>
+          <span>Workflow Triggers</span>
+          <span class="nav-badge" id="navTriggerCount">0</span>
+        </button>
+        <button class="nav-item" data-view="simulator">
+          <span class="nav-icon">⚙</span>
+          <span>Pipeline &amp; Simulator</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="model-pill">
+          <span class="dot-live"></span>
+          <span>ML + NLP Engine Active</span>
+        </div>
+        <div class="sidebar-meta" id="sidebarModelMeta">Loading model stats...</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="viewTitle">Executive Intelligence</h1>
+          <p id="viewSubtitle">Unified behavioral, transaction, product, and feedback friction analytics across teams</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-secondary" id="btnQuickSimulate">+ Simulate High-Risk Session</button>
+          <button class="btn btn-primary" id="btnRefreshAll">↻ Refresh Data</button>
+        </div>
+      </header>
+
+      <div id="toastContainer" class="toast-container"></div>
+
+      <!-- VIEW 1: EXECUTIVE OVERVIEW -->
+      <section id="view-overview" class="view-section active">
+        <div class="kpi-grid" id="overviewKpis"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Journey Funnel &amp; Root-Cause Drop-Offs</h3>
+                <p class="card-sub">Connects <strong>where</strong> customers drop off with <strong>why</strong> and which team owns the fix</p>
+              </div>
+            </div>
+            <div id="funnelContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Detected Friction Taxonomy</h3>
+                <p class="card-sub">Distribution of predicted friction drivers &amp; revenue exposure</p>
+              </div>
+            </div>
+            <div id="frictionBreakdownContainer" class="friction-chart-wrap"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Cross-Team Ownership &amp; Action Load</h3>
+                <p class="card-sub">Replaces siloed reporting across Product, Ops, Payments, Marketing &amp; CS</p>
+              </div>
+            </div>
+            <div id="teamBreakdownContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>AI Model Verification &amp; Global Drivers</h3>
+                <p class="card-sub">Held-out validation metrics (RandomForest + GradientBoosting + TF-IDF NLP)</p>
+              </div>
+            </div>
+            <div id="mlMetricsContainer"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Product Catalog Friction Hotspots</h3>
+              <p class="card-sub">Correlates SKU metadata gaps (spec completeness, delivery SLA, return rate) with live abandonment</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="productHotspotsContainer"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: RISK QUEUE & CAUSAL EXPLORER -->
+      <section id="view-inspector" class="view-section">
+        <div class="filter-bar card">
+          <input type="text" id="filterSearch" class="input" placeholder="Search Session ID, Anon ID, SKU, or Product..." />
+          <select id="filterFriction" class="select">
+            <option value="ALL">All Friction Categories</option>
+          </select>
+          <select id="filterRiskTier" class="select">
+            <option value="ALL">All Risk Tiers</option>
+            <option value="Critical">Critical (80+)</option>
+            <option value="High">High (60-79)</option>
+            <option value="Medium">Medium (35-59)</option>
+            <option value="Low">Low (&lt;35)</option>
+          </select>
+          <select id="filterTeam" class="select">
+            <option value="ALL">All Owning Teams</option>
+            <option value="Product">Product</option>
+            <option value="Operations">Operations</option>
+            <option value="Payments">Payments</option>
+            <option value="Marketing">Marketing</option>
+            <option value="Customer Service">Customer Service</option>
+          </select>
+        </div>
+
+        <div class="explorer-split">
+          <div class="session-list card" id="sessionQueueList"></div>
+          <div class="session-detail" id="sessionDetailPane">
+            <div class="empty-state">Select a session from the queue to inspect causal explanations and recovery drafts.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: AUTOMATION & WORKFLOW TRIGGERS -->
+      <section id="view-workflows" class="view-section">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Automated Recovery Workflow Rules</h3>
+              <p class="card-sub">Toggle rules or adjust ML risk thresholds to control automated interventions</p>
+            </div>
+          </div>
+          <div id="workflowRulesGrid" class="rules-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Workflow Trigger Audit Log</h3>
+              <p class="card-sub">Real-time record of automated and operator-dispatched recovery actions</p>
+            </div>
+          </div>
+          <div class="table-wrap" id="workflowLogTable"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: PREPROCESSING PIPELINE & LIVE SIMULATOR -->
+      <section id="view-simulator" class="view-section">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Synthetic Scenario Simulator</h3>
+                <p class="card-sub">Generate a fresh multi-signal journey and watch preprocessing, ML, reasoning &amp; recovery execute live</p>
+              </div>
+            </div>
+            <div class="form-stack">
+              <label class="field-label">Friction Scenario</label>
+              <select id="simScenario" class="select">
+                <option value="Payment Failure">Payment Failure (Gateway Timeout / 3DS / Retries)</option>
+                <option value="Delivery Uncertainty">Delivery Uncertainty (Shipping Shock &amp; Vague ETA)</option>
+                <option value="Unclear Product Info">Unclear Product Info (Comparison Loop &amp; Missing Specs)</option>
+                <option value="Poor Recommendations">Poor Recommendations (Out-of-Stock &amp; Quick Bounce)</option>
+                <option value="Post-Purchase Concern">Post-Purchase Concern (Carrier Delay &amp; Return Anxiety)</option>
+                <option value="Healthy Journey">Healthy Journey (Smooth Checkout)</option>
+              </select>
+
+              <label class="field-label">Target Product SKU (Optional)</label>
+              <select id="simProduct" class="select">
+                <option value="">Auto-match Product to Scenario</option>
+              </select>
+
+              <label class="checkbox-row">
+                <input type="checkbox" id="simAutoTrigger" checked />
+                <span>Automatically fire matching workflow trigger if risk crosses threshold</span>
+              </label>
+
+              <button class="btn btn-primary" id="btnRunSimulation">▶ Run Synthetic Journey Pipeline</button>
+            </div>
+            <div id="simResultBox" class="sim-result-box"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Custom Event &amp; Feedback Ingest (JSON)</h3>
+                <p class="card-sub">Test arbitrary clickstream, payment error, or support ticket payloads via <code>POST /api/ingest</code></p>
+              </div>
+            </div>
+            <textarea id="customIngestJson" class="code-textarea" rows="13"></textarea>
+            <div class="btn-row" style="margin-top: 12px;">
+              <button class="btn btn-primary" id="btnRunIngest">⚡ Ingest &amp; Analyze Payload</button>
+              <button class="btn btn-secondary" id="btnResetIngestSample">Reset Sample JSON</button>
+            </div>
+            <div id="ingestResultBox" class="sim-result-box"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Data Preprocessing &amp; Privacy Anonymization Audit</h3>
+              <p class="card-sub">Verifies HMAC-SHA256 pseudonymization, PII regex redaction, bot/double-click cleaning, 30-min sessionization, and NLP theme tagging</p>
+            </div>
+          </div>
+          <div id="preprocessingAuditContainer"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
